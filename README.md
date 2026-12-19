@@ -1,6 +1,6 @@
 # RustNet
 
-RustNet 是面向裸机的 Rust 网络栈。[RustLinux](https://github.com/mohui666/RustLinux) 提供网卡和时钟，RustNet 处理以太网帧、协议状态和套接字队列。库只依赖 `core`，不访问端口，不创建线程，不需要堆分配器。
+RustNet 是面向 64 位裸机的 Rust 网络栈。[RustLinux](https://github.com/mohui666/RustLinux) 提供网卡和时钟，RustNet 处理以太网帧、协议状态和套接字队列。库只依赖 `core`，不访问端口，不创建线程，不需要堆分配器。
 
 ## 接入
 

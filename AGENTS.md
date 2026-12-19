@@ -1,7 +1,44 @@
-# RustNet
+# RustNet 仓库规则
 
-- 保持库独立。协议、队列和连接状态只依赖 core。硬件访问、时钟源、文件描述符、系统调用和进程等待归接入方。
-- 库代码禁止 unsafe、外部依赖、堆分配和全局可变状态。线上的整数按网络字节序读写。先检查长度、边界和校验和。
-- 改动连接状态机时保留成对网卡、丢包、超时、重传、半关闭和陈旧句柄用例。只在测试或示例中用 std。
-- 提交前运行 cargo fmt --all -- --check、cargo clippy --locked --all-targets -- -D warnings、cargo test --locked 和 cargo check --locked --target x86_64-unknown-none。
-- RustLinux 在自己的 Cargo.toml 与 Cargo.lock 锁定经验证的提交。不要复制本库代码或写入机器绝对路径。
+适用于整个仓库。新增文件前先按用途选择已有目录，禁止在根目录随手创建文件、目录或兼容性软链接。
+
+## 目标架构与主线
+
+- RustNet 只支持 64 位目标，当前在 RustLinux 的 x86‑64 内核中验收。可以在其他 64 位宿主上构建和运行测试。新增目标须使用 64 位指针和原生 64 位 ABI。
+- 不维护 16 位、32 位目标、旧操作系统、旧设备及历史 ABI。禁止为它们增加兼容层、回退路径、构建开关、驱动或测试矩阵。协议规定的字段保持原有位宽和网络字节序，包括端口、IPv4 地址、序号和校验和。
+- `main` 只维护一套当前协议栈。升级时直接演进，保留仍有价值的行为测试，移除已替代的实现和接口。历史版本通过 Git Tag 和 GitHub Release 保存，不移动已发布的标签，不按版本复制源码或维护旧版本分支。
+- 使用协议和能力命名接口。README 不写死发行版或工具版本。工具链、编译目标及依赖锁定在各自的清单中。
+
+## 协议与系统边界
+
+- RustNet 独立维护以太网、地址解析、IP、传输协议、套接字状态和数据队列。通用协议逻辑只依赖 `core`，禁止 `unsafe`、外部依赖、堆分配及全局可变状态。只有测试和示例可以使用 `std`。
+- 网卡驱动、硬件访问、中断、单调时钟来源、地址空间、进程等待、文件描述符和系统调用由接入方实现。通过 `Device` 交换完整帧，通过 `Stack::poll` 驱动收发和超时。库内不得阻塞等待或调用宿主网络作为后备实现。
+- 解析输入先验证长度、偏移、分片和校验和。队列满、地址冲突、连接复位、超时与陈旧句柄须有可测试的结果。区分流式短写、零长度数据报和连接关闭。
+- RustLinux 在自身的 Cargo 清单和锁文件中固定已验证的 RustNet 提交。不得复制协议源码、反向依赖 RustLinux 或提交本机绝对路径。课设、图形界面和上层应用在独立仓库开发。
+
+## 受版本控制的根目录白名单
+
+[目录检查脚本](scripts/check-layout)读取下表第一列。每行一个顶层条目，目录以 `/` 结尾。只有项目结构确实变化时才修改本表。
+
+| 顶层条目 | 用途 |
+| --- | --- |
+| `.github/` | 持续集成 |
+| `.gitignore` | 本地文件排除规则 |
+| `AGENTS.md` | 本仓库的操作规则 |
+| `Cargo.toml` | 包清单和编译检查 |
+| `Cargo.lock` | 依赖锁定 |
+| `rust-toolchain.toml` | Rust 工具链和编译目标 |
+| `LICENSE` | 项目许可证 |
+| `README.md` | 项目首页、接入示例和实现范围 |
+| `scripts/` | 仓库检查与验证脚本 |
+| `src/` | 协议、设备接口与状态机 |
+| `tests/` | 协议交互与故障回归测试 |
+
+本地额外允许 Git 元数据、`.DS_Store`、`.ohmyrust/` 和 `target/`。缓存、抓包、日志及构建产物放在 `target/` 或系统临时目录，禁止提交。
+
+## 提交前
+
+1. 运行 `./scripts/check-layout`、`./scripts/check-readme`、`cargo fmt --all -- --check` 和 `cargo clippy --locked --offline --all-targets -- -D warnings`。
+2. 运行 `cargo test --locked --offline` 和 `cargo check --locked --offline --target x86_64-unknown-none`。状态机改动须覆盖双端收发、丢包、重传、超时、半关闭和资源复用。
+3. 接入 RustLinux 时，分别记录宿主单元测试、裸机编译和 64 位 QEMU 实际互通结果。网络变更要验证回环、网关、宿主双向通信和无网卡启动。测试使用临时盘。
+4. 检查 `git status --short` 与 `git diff --cached --check`。同步更新接口示例、已知限制与相关测试。

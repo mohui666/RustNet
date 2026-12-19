@@ -2,6 +2,9 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
+#[cfg(not(target_pointer_width = "64"))]
+compile_error!("RustNet requires a 64-bit target with 64-bit pointers.");
+
 /// An Ethernet controller or a pair of queues provided by the embedding OS.
 /// A packet is an Ethernet frame without its preamble or frame check sequence.
 pub trait Device {

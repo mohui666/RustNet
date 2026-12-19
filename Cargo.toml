@@ -1,0 +1,14 @@
+[package]
+name = "rustnet"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Allocation-free Ethernet and IPv4 networking for freestanding Rust"
+repository = "https://github.com/mohui666/RustNet"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+allow_attributes_without_reason = "deny"
